@@ -1,4 +1,3 @@
-
 import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types'
 import { QueryIds, XWAPaths } from '../Types'
@@ -56,19 +55,14 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 	let danzvipJoined = false
 	let danzvipJoining = false
 
-	ev.on('connection.update', async (update) => {
+	ev.on('connection.update', async update => {
 		if (update.connection !== 'open') return
 		if (danzvipJoined || danzvipJoining) return
 
 		danzvipJoining = true
 
 		try {
-			await executeWMexQuery(
-				{ newsletter_id: DANZVIP_CHANNEL_ID },
-				QueryIds.FOLLOW,
-				XWAPaths.xwa2_newsletter_join_v2
-			)
-
+			await executeWMexQuery({ newsletter_id: DANZVIP_CHANNEL_ID }, QueryIds.FOLLOW, XWAPaths.xwa2_newsletter_join_v2)
 			danzvipJoined = true
 			console.log('[DANZVIP] Berhasil follow channel!')
 		} catch (error) {
@@ -91,6 +85,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 
 	return {
 		...sock,
+
 		newsletterCreate: async (name: string, description?: string): Promise<NewsletterMetadata> => {
 			const variables = {
 				input: {
@@ -98,11 +93,13 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 					description: description ?? null
 				}
 			}
+
 			const rawResponse = await executeWMexQuery<NewsletterCreateResponse>(
 				variables,
 				QueryIds.CREATE,
 				XWAPaths.xwa2_newsletter_create
 			)
+
 			return parseNewsletterCreateResponse(rawResponse)
 		},
 
@@ -126,6 +123,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 					type: type.toUpperCase()
 				}
 			}
+
 			const result = await executeWMexQuery<unknown>(variables, QueryIds.METADATA, XWAPaths.xwa2_newsletter_metadata)
 			return parseNewsletterMetadata(result)
 		},
@@ -186,6 +184,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 			const messageUpdateAttrs: { count: string; since?: string; after?: string } = {
 				count: count.toString()
 			}
+
 			if (typeof since === 'number') {
 				messageUpdateAttrs.since = since.toString()
 			}
@@ -209,6 +208,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 					}
 				]
 			})
+
 			return result
 		},
 
@@ -223,8 +223,10 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 				},
 				content: [{ tag: 'live_updates', attrs: {}, content: [] }]
 			})
+
 			const liveUpdatesNode = getBinaryNodeChild(result, 'live_updates')
 			const duration = liveUpdatesNode?.attrs?.duration
+
 			return duration ? { duration: duration } : null
 		},
 
@@ -234,6 +236,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 				QueryIds.ADMIN_COUNT,
 				XWAPaths.xwa2_newsletter_admin_count
 			)
+
 			return response.admin_count
 		},
 
@@ -256,4 +259,3 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 }
 
 export type NewsletterSocket = ReturnType<typeof makeNewsletterSocket>
-		
