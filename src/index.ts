@@ -16,7 +16,6 @@ console.log(
 
        UPDATE 3 DESEMBER 2026
        TELE : @UknowDanz
-
   TERIMAKASIH SUDAH MENGGUNAKAN
           BAILES DANZ VIP
 ` +
