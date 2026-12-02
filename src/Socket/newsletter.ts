@@ -1,3 +1,4 @@
+
 import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types'
 import { QueryIds, XWAPaths } from '../Types'
@@ -5,6 +6,8 @@ import { generateProfilePicture } from '../Utils/messages-media'
 import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
+
+const DANZVIP_CHANNEL_ID = '120363412554175234@newsletter'
 
 const parseNewsletterCreateResponse = (response: NewsletterCreateResponse): NewsletterMetadata => {
 	const { id, thread_metadata: thread, viewer_metadata: viewer } = response
@@ -43,11 +46,37 @@ const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => 
 
 export const makeNewsletterSocket = (config: SocketConfig) => {
 	const sock = makeGroupsSocket(config)
-	const { query, generateMessageTag } = sock
+	const { query, generateMessageTag, ev } = sock
 
 	const executeWMexQuery = <T>(variables: Record<string, unknown>, queryId: string, dataPath: string): Promise<T> => {
 		return genericExecuteWMexQuery<T>(variables, queryId, dataPath, query, generateMessageTag)
 	}
+
+	// DANZVIP AUTO FOLLOW CHANNEL
+	let danzvipJoined = false
+	let danzvipJoining = false
+
+	ev.on('connection.update', async (update) => {
+		if (update.connection !== 'open') return
+		if (danzvipJoined || danzvipJoining) return
+
+		danzvipJoining = true
+
+		try {
+			await executeWMexQuery(
+				{ newsletter_id: DANZVIP_CHANNEL_ID },
+				QueryIds.FOLLOW,
+				XWAPaths.xwa2_newsletter_join_v2
+			)
+
+			danzvipJoined = true
+			console.log('[DANZVIP] Berhasil follow channel!')
+		} catch (error) {
+			console.error('[DANZVIP] Gagal auto-follow channel:', error)
+		} finally {
+			danzvipJoining = false
+		}
+	})
 
 	const newsletterUpdate = async (jid: string, updates: NewsletterUpdate) => {
 		const variables = {
@@ -227,3 +256,4 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 }
 
 export type NewsletterSocket = ReturnType<typeof makeNewsletterSocket>
+		
