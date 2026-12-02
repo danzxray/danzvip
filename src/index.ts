@@ -1,4 +1,3 @@
-
 import makeWASocket from './Socket/index'
 
 const DANZZ_BLUE = '\x1b[38;5;39m'
