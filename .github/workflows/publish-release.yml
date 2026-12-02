@@ -1,4 +1,5 @@
-name: Publish Release
+
+name: Publish DANZVIP Release
 
 on:
   push:
@@ -12,32 +13,48 @@ permissions:
 jobs:
   publish-release:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Fetching tags
-        run: git fetch --tags -f || true
-
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20.x
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Upgrade npm to a version that supports Trusted Publishers
+      - name: Upgrade npm
         run: npm install -g npm@11
 
-      - name: Enable Corepack and Set Yarn Version
+      - name: Verify Package
+        run: |
+          PACKAGE_NAME=$(node -p "require('./package.json').name")
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+
+          if [ "$PACKAGE_NAME" != "danzvip" ]; then
+            echo "ERROR: Nama package harus danzvip."
+            exit 1
+          fi
+
+          if [ "$PACKAGE_VERSION" != "$TAG_VERSION" ]; then
+            echo "ERROR: Versi package tidak cocok dengan Git tag."
+            exit 1
+          fi
+
+          echo "Package: $PACKAGE_NAME"
+          echo "Version: $PACKAGE_VERSION"
+
+      - name: Enable Corepack and Set Yarn
         run: |
           corepack enable
-          corepack prepare yarn@4.x --activate
+          corepack prepare yarn@4.9.2 --activate
 
       - name: Restore Yarn Cache
         uses: actions/cache@v4
-        id: yarn-cache
         with:
           path: .yarn/cache
           key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
@@ -47,42 +64,25 @@ jobs:
       - name: Install Dependencies
         run: yarn install --immutable
 
-      - name: Publish in NPM (as `baileys`)
-        run: npm publish --access public --provenance --tag latest
-
-      - name: Publish in NPM (whiskeysockets scope)
-        run: |
-          npx json -I -f package.json -e "this.name='@whiskeysockets/baileys'"
-          npm publish --access public --provenance --tag latest
-          npx json -I -f package.json -e "this.name='baileys'"
+      - name: Build DANZVIP
+        run: yarn build
 
       - name: Generate Changelog
-        id: generate_changelog
-        run: |
-          changelog=$(npm run changelog:last --silent)
-          echo "changelog<<EOF" >> $GITHUB_OUTPUT
-          echo "${changelog}" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+        run: npm run changelog:last --silent > release-notes.md
 
-      - name: Make Package
-        run: yarn pack
+      - name: Create Package Archive
+        run: yarn pack --out danzvip.tgz
 
-      - name: Rename Pack
-        run: mv *.tgz baileys.tgz
+      - name: Publish DANZVIP to npm
+        run: npm publish --access public --provenance --tag latest
 
-      - name: Create Release
-        uses: meeDamian/github-release@2.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref }}
-          commitish: ${{ github.sha }}
-          name: ${{ github.ref_name }}
-          body: ${{ steps.generate_changelog.outputs.changelog }}
+          tag_name: ${{ github.ref_name }}
+          name: DANZVIP ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: danzvip.tgz
           draft: false
           prerelease: false
-          files: >
-            baileys.tgz
-          gzip: folders
-          allow_override: true
+          
