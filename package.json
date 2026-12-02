@@ -1,20 +1,41 @@
+
 {
-  "name": "baileys",
+  "name": "danzvip",
   "type": "module",
-  "version": "7.0.0",
-  "description": "A WebSockets library for interacting with WhatsApp Web",
+  "version": "1.0.0",
+  "description": "DANZVIP - WhatsApp Web API library with QR Code, Pairing Code and multi-bot integration support",
   "keywords": [
+    "danzvip",
     "whatsapp",
-    "automation"
+    "whatsapp-web",
+    "baileys",
+    "whatsapp-api",
+    "whatsapp-bot",
+    "pairing-code",
+    "qr-code",
+    "multi-device",
+    "nodejs",
+    "typescript",
+    "bot"
   ],
-  "homepage": "https://github.com/WhiskeySockets/Baileys/",
+  "homepage": "https://github.com/danzxray/danzvip",
   "repository": {
-    "url": "git@github.com:WhiskeySockets/Baileys.git"
+    "type": "git",
+    "url": "https://github.com/danzxray/danzvip.git"
+  },
+  "bugs": {
+    "url": "https://github.com/danzxray/danzvip/issues"
   },
   "license": "MIT",
-  "author": "Rajeh Taher",
-  "main": "lib/index.js",
-  "types": "lib/index.d.ts",
+  "author": "DANZVIP",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    }
+  },
   "files": [
     "lib/**/*",
     "WAProto/**/*",
@@ -134,6 +155,6 @@
   },
   "packageManager": "yarn@4.9.2",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.0.0 <21 || >=23.0.0 <25"
   }
 }
