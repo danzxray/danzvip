@@ -1,4 +1,3 @@
-
 name: Build Project
 
 on:
@@ -6,6 +5,7 @@ on:
     branches:
       - master
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -44,4 +44,3 @@ jobs:
 
       - name: Build project
         run: yarn build
-        
